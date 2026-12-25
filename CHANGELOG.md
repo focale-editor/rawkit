@@ -1,5 +1,10 @@
 # 📰 RawKit changelog
 
+## v0.3.6
+Released on December 25, 2026.
+
+* **FIX**: Restored DCP rendering on the web and switched profile IDs and LibRaw checksums to hashlib. ([#d9a16d4](https://github.com/focale-editor/rawkit/commit/d9a16d4))
+
 ## v0.3.5
 Released on November 10, 2026.
 
