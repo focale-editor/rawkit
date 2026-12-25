@@ -13,6 +13,11 @@ void main() {
       final RawCameraProfile profile = RawCameraProfile.fromBytes(bytes);
       expect(profile.name, 'Synthetic profile');
       expect(profile.cameraModel, 'RawKit Synthetic');
+      // SHA-256 from sha256sum on the two original DCP byte sequences.
+      expect(
+        profile.id,
+        endian == Endian.little ? '4665563d1e18408c4f926fb01d6f8ec3bf6a77fd19eff0fe8bd7bec531624da2' : '5816c0257e2b7b4f349bb9b7213d4f104883716f43af1887a6559175a4856b24',
+      );
       expect(profile, RawCameraProfile.fromBytes(bytes));
       bytes[0] = 0;
       expect(profile.bytes[0], endian == Endian.little ? 73 : 77);
@@ -27,6 +32,9 @@ void main() {
   });
   group('camera-native rendering', () {
     late RawDocument document;
+    if (const bool.fromEnvironment('dart.library.js_interop')) {
+      setUpAll(() => RawKit.configureWeb(assetBaseUrl: '../assets/web/'));
+    }
     setUp(() async {
       document = await RawDocument.openMemory(buildSyntheticDng(width: 64, height: 48, orientation: 1, capturedAt: DateTime.utc(2020)));
     });
@@ -36,9 +44,11 @@ void main() {
       final RawImage plain = await document.render(RawDevelopSettings.defaults);
       final RawImage first = await document.render(settings);
       final RawImage bright = await document.render(settings.copyWith(cameraProfile: RawCameraProfile.fromBytes(buildSyntheticDcp(exposure: 1))));
+      final RawImage repeated = await document.render(settings);
       final RawImage restored = await document.render(settings.copyWith(clearCameraProfile: true));
       expect(first.bytes, isNot(equals(plain.bytes)));
       expect(bright.bytes, isNot(equals(first.bytes)));
+      expect(repeated.bytes, orderedEquals(first.bytes));
       expect(restored.bytes, orderedEquals(plain.bytes));
     });
     test('rejects a different camera and unsupported or singular transforms', () async {

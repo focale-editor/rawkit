@@ -111,12 +111,16 @@ final class WebRawWorkerClient {
     required int maximumWidth,
     required int maximumHeight,
   }) async {
+    // Transfer a private copy. The profile's read-only buffer must stay usable
+    // for subsequent renders and cannot be passed directly to JavaScript.
+    final Uint8List? profileBytes = settings.cameraProfile?.bytes;
+    final JSArrayBuffer? profileBuffer = profileBytes == null ? null : Uint8List.fromList(profileBytes).buffer.toJS;
     final _WorkerResponse response = await _request(
       _RenderRequest(
         id: _nextRequestId,
         operation: 'render',
         settings: _SettingsMessage(
-          cameraProfile: settings.cameraProfile?.bytes.buffer.toJS,
+          cameraProfile: profileBuffer,
           cameraProfileId: settings.cameraProfile?.id,
           whiteBalance: settings.whiteBalance.index,
           temperature: settings.temperature,
@@ -138,6 +142,7 @@ final class WebRawWorkerClient {
         maximumWidth: maximumWidth,
         maximumHeight: maximumHeight,
       ),
+      transfer: profileBuffer,
     );
     final JSArrayBuffer? pixels = response.pixels;
     if (pixels == null) {
@@ -205,7 +210,7 @@ final class WebRawWorkerClient {
   }
 
   /// Sends one request and completes when its matching response arrives.
-  Future<_WorkerResponse> _request(JSObject request) {
+  Future<_WorkerResponse> _request(JSObject request, {JSArrayBuffer? transfer}) {
     final _CommandRequest command = request as _CommandRequest;
     if (_closed || (_closing && command.operation != 'close')) {
       throw const RawStateException(message: 'The RAW document is closed.');
@@ -214,7 +219,11 @@ final class WebRawWorkerClient {
     _nextRequestId++;
     final Completer<_WorkerResponse> completer = Completer<_WorkerResponse>();
     _pending[requestId] = completer;
-    _worker.postMessage(request);
+    if (transfer == null) {
+      _worker.postMessage(request);
+    } else {
+      _worker.postMessage(request, <JSArrayBuffer>[transfer].toJS);
+    }
     return completer.future;
   }
 

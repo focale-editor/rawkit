@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:crypto/crypto.dart';
+import 'package:hashlib/hashlib.dart' show sha256;
 
 /// Immutable external DCP payload used before camera-to-working-RGB conversion.
 ///
@@ -89,7 +89,7 @@ final class RawCameraProfile {
     if (!tags.contains(50721)) {
       throw const FormatException('DCP profile has no camera colour matrix.');
     }
-    return RawCameraProfile._(bytes: owned, id: sha256.convert(owned).toString(), name: name == null || name.isEmpty ? 'DCP' : name, cameraModel: camera);
+    return RawCameraProfile._(bytes: owned, id: sha256.hex(owned), name: name == null || name.isEmpty ? 'DCP' : name, cameraModel: camera);
   }
 
   /// Retains the validated immutable payload and its parsed identity.
